@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CARGOTECH 3D — Умная логистика и доставка грузов</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: radial-gradient(circle at 50% 25%, #0284c7 0%, #0f172a 75%); color: #f8fafc; min-height: 100vh; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 18px 16px 40px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .logo { font-weight: 900; font-size: 18px; letter-spacing: 0.6px; color: #38bdf8; }
+    .tag { background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 12px; border-radius: 20px; font-size: 12px; color: #bae6fd; }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: center; margin-bottom: 24px; }
+    @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+    h1 { font-size: 28px; line-height: 1.2; margin-bottom: 10px; }
+    .lead { color: #cbd5e1; font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+    .canvas-box { position: relative; width: 100%; height: 320px; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at center, #0369a1 0%, #082f49 100%); border: 1px solid rgba(56, 189, 248, 0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
+    .controls { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .hint-3d { font-size: 11px; color: #bae6fd; background: rgba(8, 47, 73, 0.8); padding: 5px 10px; border-radius: 10px; }
+    .btn-3d { pointer-events: auto; background: #38bdf8; color: #082f49; border: none; padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; }
+    .card { background: rgba(15, 23, 42, 0.85); border: 1px solid #1e293b; border-radius: 18px; padding: 20px; backdrop-filter: blur(8px); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
+    select, input { width: 100%; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 11px; border-radius: 10px; font-size: 14px; }
+    .price-bar { margin-top: 16px; padding: 14px; background: #082f49; border: 1px solid #0284c7; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .total { font-size: 22px; font-weight: 800; color: #38bdf8; }
+    .btn-main { background: #38bdf8; color: #082f49; border: none; padding: 12px 20px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">📦 CARGOTECH 3D</div>
+      <div class="tag">● Склад и доставка 24/7</div>
+    </header>
+
+    <div class="hero">
+      <div>
+        <h1>Автоматизированная логистика и карго-доставка</h1>
+        <p class="lead">Сортировка, маркировка, консолидация грузов из Китая и отправка по всей России с отслеживанием каждого этапа.</p>
+        <button class="btn-main" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">Рассчитать доставку →</button>
+      </div>
+
+      <div class="canvas-box" id="sceneBox">
+        <div class="controls">
+          <div class="hint-3d">👆 Вращайте 3D-платформу</div>
+          <button class="btn-3d" id="toggleBtn" onclick="toggleAnim()">Пауза</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="calc">
+      <h2 style="font-size:19px;">Калькулятор перевозки и обработки груза</h2>
+      <div class="grid-2">
+        <div>
+          <label>Маршрут / услуга</label>
+          <select id="routeSel" onchange="calcPrice()">
+            <option value="320">Доставка Китай → Москва (320 ₽/кг)</option>
+            <option value="180">Сборный груз по России (180 ₽/кг)</option>
+            <option value="95">Фулфилмент и упаковка коробов (95 ₽/кг)</option>
+          </select>
+        </div>
+        <div>
+          <label>Вес партии (кг)</label>
+          <input type="number" id="weightInp" value="25" min="1" oninput="calcPrice()">
+        </div>
+        <div>
+          <label>Город получения</label>
+          <input type="text" id="cityInp" placeholder="Например: Москва / Чита">
+        </div>
+        <div>
+          <label>Телефон для расчёта</label>
+          <input type="tel" id="phoneInp" placeholder="+7 (999) 000-00-00">
+        </div>
+      </div>
+
+      <div class="price-bar">
+        <div>
+          <div style="font-size:12px; color:#bae6fd;">Предварительный расчёт:</div>
+          <div class="total" id="totalVal">8 000 ₽</div>
+        </div>
+        <button class="btn-main" onclick="sendOrder()">Оставить заявку</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cloudflare.com"></script>
+  <script>
+    const box = document.getElementById('sceneBox');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, box.clientWidth / box.clientHeight, 0.1, 100);
+    camera.position.set(4.6, 3.8, 5.2);
+    camera.lookAt(0, 0.6, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(box.clientWidth, box.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    box.insertBefore(renderer.domElement, box.firstChild);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(5, 8, 6);
+    scene.add(dirLight);
+
+    const root = new THREE.Group();
+    scene.add(root);
+
+    // Платформа
+    const platMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 });
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 2.6), platMat);
+    root.add(platform);
+
+    const padMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.3, roughness: 0.4 });
+    const padLeft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 1.8), padMat);
+    padLeft.position.set(-1.1, 0.16, 0);
+    root.add(padLeft);
+
+    const padRight = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.5), padMat);
+    padRight.position.set(1.15, 0.16, 0);
+    root.add(padRight);
+
+    // База робота
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 });
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.95), metalMat);
+    tower.position.set(1.15, 0.88, 0);
+    root.add(tower);
+
+    // Плечо манипулятора
+    const armPivot = new THREE.Group();
+    armPivot.position.set(1.15, 1.65, 0);
+    root.add(armPivot);
+
+    const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.5, 16), metalMat);
+    arm1.position.set(-0.55, 0.45, 0);
+    arm1.rotation.z = 0.85;
+    armPivot.add(arm1);
+
+    const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.4, 16), metalMat);
+    arm2.position.set(-1.65, 0.35, 0);
+    arm2.rotation.z = -0.65;
+    armPivot.add(arm2);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.55), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+    head.position.set(-2.15, -0.25, 0);
+    armPivot.add(head);
+
+    // Коробки
+    const greenBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.65), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+    greenBox.position.set(-1.35, 0.46, -0.35);
+    root.add(greenBox);
+
+    const redBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.7), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+    redBox.position.set(-1.0, 0.48, 0.25);
+    root.add(redBox);
+
+    // Вращение пальцем/мышью
+    let isDragging = false, prevX = 0;
+    box.addEventListener('pointerdown', e => { isDragging = true; prevX = e.clientX; });
+    window.addEventListener('pointerup', () => isDragging = false);
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      root.rotation.y += (e.clientX - prevX) * 0.012;
+      prevX = e.clientX;
+    });
+
+    let running = true, t = 0;
+    function toggleAnim() {
+      running = !running;
+      document.getElementById('toggleBtn').textContent = running ? 'Пауза' : 'Пуск';
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (running) {
+        t += 0.03;
+        const cycle = Math.sin(t);
+        armPivot.rotation.z = cycle * 0.16;
+        armPivot.rotation.y = Math.cos(t * 0.5) * 0.25;
+        redBox.position.y = 0.48 + Math.max(0, cycle) * 0.38;
+        if (!isDragging) root.rotation.y += 0.004;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    function calcPrice() {
+      const rate = Number(document.getElementById('routeSel').value);
+      const w = Math.max(1, Number(document.getElementById('weightInp').value));
+      document.getElementById('totalVal').textContent = (rate * w).toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function sendOrder() {
+      const phone = document.getElementById('phoneInp').value.trim();
+      if (phone.length < 5) { alert('Введите номер телефона для расчёта'); return; }
+      alert('Заявка принята! Логист свяжется с вами в течение 5 минут.');
+      document.getElementById('phoneInp').value = '';
+    }
+  </script>
+</body>
+</html>
