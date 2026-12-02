@@ -15,11 +15,12 @@
     @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
     h1 { font-size: 28px; line-height: 1.2; margin-bottom: 10px; }
     .lead { color: #cbd5e1; font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
-    .canvas-box { position: relative; width: 100%; height: 320px; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at center, #0369a1 0%, #082f49 100%); border: 1px solid rgba(56, 189, 248, 0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
+    .canvas-box { position: relative; width: 100%; height: 320px; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at center, #0369a1 0%, #082f49 100%); border: 1px solid rgba(56, 189, 248, 0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.45); touch-action: none; }
+    canvas { width: 100%; height: 100%; display: block; }
     .controls { position: absolute; bottom: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .hint-3d { font-size: 11px; color: #bae6fd; background: rgba(8, 47, 73, 0.8); padding: 5px 10px; border-radius: 10px; }
+    .hint-3d { font-size: 11px; color: #bae6fd; background: rgba(8, 47, 73, 0.85); padding: 5px 10px; border-radius: 10px; }
     .btn-3d { pointer-events: auto; background: #38bdf8; color: #082f49; border: none; padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer; }
-    .card { background: rgba(15, 23, 42, 0.85); border: 1px solid #1e293b; border-radius: 18px; padding: 20px; backdrop-filter: blur(8px); }
+    .card { background: rgba(15, 23, 42, 0.85); border: 1px solid #1e293b; border-radius: 18px; padding: 20px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
     @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
     label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
@@ -44,6 +45,7 @@
       </div>
 
       <div class="canvas-box" id="sceneBox">
+        <canvas id="c"></canvas>
         <div class="controls">
           <div class="hint-3d">👆 Вращайте 3D-платформу</div>
           <button class="btn-3d" id="toggleBtn" onclick="toggleAnim()">Пауза</button>
@@ -86,104 +88,98 @@
     </div>
   </div>
 
-  <script src="https://cloudflare.com"></script>
   <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
     const box = document.getElementById('sceneBox');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, box.clientWidth / box.clientHeight, 0.1, 100);
-    camera.position.set(4.6, 3.8, 5.2);
-    camera.lookAt(0, 0.6, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(box.clientWidth, box.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    box.insertBefore(renderer.domElement, box.firstChild);
+    function resize() {
+      canvas.width = box.clientWidth * 2;
+      canvas.height = box.clientHeight * 2;
+    }
+    resize();
+    window.addEventListener('resize', resize);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
-    dirLight.position.set(5, 8, 6);
-    scene.add(dirLight);
+    let angle = 0.55, running = true, t = 0, dragging = false, lastX = 0;
 
-    const root = new THREE.Group();
-    scene.add(root);
-
-    // Платформа
-    const platMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 });
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 2.6), platMat);
-    root.add(platform);
-
-    const padMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.3, roughness: 0.4 });
-    const padLeft = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 1.8), padMat);
-    padLeft.position.set(-1.1, 0.16, 0);
-    root.add(padLeft);
-
-    const padRight = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.5), padMat);
-    padRight.position.set(1.15, 0.16, 0);
-    root.add(padRight);
-
-    // База робота
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.2 });
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.35, 0.95), metalMat);
-    tower.position.set(1.15, 0.88, 0);
-    root.add(tower);
-
-    // Плечо манипулятора
-    const armPivot = new THREE.Group();
-    armPivot.position.set(1.15, 1.65, 0);
-    root.add(armPivot);
-
-    const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.5, 16), metalMat);
-    arm1.position.set(-0.55, 0.45, 0);
-    arm1.rotation.z = 0.85;
-    armPivot.add(arm1);
-
-    const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.4, 16), metalMat);
-    arm2.position.set(-1.65, 0.35, 0);
-    arm2.rotation.z = -0.65;
-    armPivot.add(arm2);
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.55), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
-    head.position.set(-2.15, -0.25, 0);
-    armPivot.add(head);
-
-    // Коробки
-    const greenBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.65), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
-    greenBox.position.set(-1.35, 0.46, -0.35);
-    root.add(greenBox);
-
-    const redBox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.55, 0.7), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    redBox.position.set(-1.0, 0.48, 0.25);
-    root.add(redBox);
-
-    // Вращение пальцем/мышью
-    let isDragging = false, prevX = 0;
-    box.addEventListener('pointerdown', e => { isDragging = true; prevX = e.clientX; });
-    window.addEventListener('pointerup', () => isDragging = false);
+    box.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
+    window.addEventListener('pointerup', () => dragging = false);
     window.addEventListener('pointermove', e => {
-      if (!isDragging) return;
-      root.rotation.y += (e.clientX - prevX) * 0.012;
-      prevX = e.clientX;
+      if (!dragging) return;
+      angle += (e.clientX - lastX) * 0.015;
+      lastX = e.clientX;
     });
 
-    let running = true, t = 0;
     function toggleAnim() {
       running = !running;
       document.getElementById('toggleBtn').textContent = running ? 'Пауза' : 'Пуск';
     }
 
-    function animate() {
-      requestAnimationFrame(animate);
-      if (running) {
-        t += 0.03;
-        const cycle = Math.sin(t);
-        armPivot.rotation.z = cycle * 0.16;
-        armPivot.rotation.y = Math.cos(t * 0.5) * 0.25;
-        redBox.position.y = 0.48 + Math.max(0, cycle) * 0.38;
-        if (!isDragging) root.rotation.y += 0.004;
-      }
-      renderer.render(scene, camera);
+    function proj(x, y, z) {
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const rx = x * ca - z * sa;
+      const rz = x * sa + z * ca;
+      const scale = 320 / (5.5 + rz);
+      return [canvas.width / 2 + rx * scale, canvas.height * 0.62 - y * scale + rz * 16];
     }
-    animate();
+
+    function drawBox(cx, cy, cz, w, h, d, cTop, cLeft, cRight) {
+      const x0 = cx - w/2, x1 = cx + w/2;
+      const y0 = cy, y1 = cy + h;
+      const z0 = cz - d/2, z1 = cz + d/2;
+      const p = [
+        proj(x0,y1,z0), proj(x1,y1,z0), proj(x1,y1,z1), proj(x0,y1,z1),
+        proj(x0,y0,z0), proj(x1,y0,z0), proj(x1,y0,z1), proj(x0,y0,z1)
+      ];
+      function poly(pts, col) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        pts.slice(1).forEach(pt => ctx.lineTo(pt[0], pt[1]));
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15,23,42,0.4)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      poly([p[3], p[2], p[6], p[7]], cLeft);
+      poly([p[2], p[1], p[5], p[6]], cRight);
+      poly([p[0], p[1], p[2], p[3]], cTop);
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (running) {
+        t += 0.035;
+        if (!dragging) angle += 0.006;
+      }
+      const lift = Math.max(0, Math.sin(t)) * 0.55;
+      const shiftX = -0.85 + (Math.sin(t - 1.2) + 1) * 0.42;
+
+      drawBox(0, -0.2, 0, 3.8, 0.2, 2.2, '#475569', '#334155', '#1e293b');
+      drawBox(-0.9, 0, 0, 1.4, 0.12, 1.5, '#2563eb', '#1d4ed8', '#1e40af');
+      drawBox(0.95, 0, 0, 1.3, 0.12, 1.3, '#2563eb', '#1d4ed8', '#1e40af');
+
+      drawBox(-1.15, 0.12, -0.35, 0.55, 0.45, 0.55, '#22c55e', '#16a34a', '#15803d');
+      drawBox(shiftX, 0.12 + lift, 0.25, 0.65, 0.5, 0.6, '#ef4444', '#dc2626', '#b91c1c');
+
+      drawBox(0.95, 0.12, 0, 0.85, 1.1, 0.85, '#f1f5f9', '#cbd5e1', '#94a3b8');
+      const baseTop = proj(0.95, 1.25, 0);
+      const elbow = proj(0.2, 1.85 + lift * 0.5, 0.1);
+      const grip = proj(shiftX, 0.66 + lift, 0.25);
+
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.moveTo(baseTop[0], baseTop[1]); ctx.lineTo(elbow[0], elbow[1]); ctx.lineTo(grip[0], grip[1]); ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(elbow[0], elbow[1], 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(grip[0] - 24, grip[1] - 8, 48, 16);
+
+      requestAnimationFrame(loop);
+    }
+    loop();
 
     function calcPrice() {
       const rate = Number(document.getElementById('routeSel').value);
